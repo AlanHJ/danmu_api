@@ -10,7 +10,25 @@ on:
     if: github.repository == 'huangxd-/danmu_api'
 
 jobs:
+  check_credentials:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      available: ${{ steps.credentials.outputs.available }}
+    steps:
+      - name: Check Docker Hub credentials
+        id: credentials
+        env:
+          HAS_CREDENTIALS: ${{ secrets.DOCKER_USERNAME != '' && secrets.DOCKER_PASSWORD != '' }}
+        run: |
+          echo "available=$HAS_CREDENTIALS" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_CREDENTIALS" != "true" ]; then
+            echo "::notice::Skipping Docker Hub publishing because credentials are not configured."
+          fi
+
   build:
+    needs: check_credentials
+    if: needs.check_credentials.outputs.available == 'true'
     runs-on: ubuntu-latest
 
     steps:
